@@ -2,7 +2,33 @@
 import { ref } from 'vue'
 import CalendarPanel from '../components/CalendarPanel.vue'
 import DailySchedule from '../components/DailySchedule.vue'
+import AppointmentModal from '../components/AppointmentModal.vue'
 const selectedDate = ref(new Date())
+const selectedTime = ref(null)
+const isModalOpen = ref(false)
+const appointments = ref([])
+
+function saveAppointment(formData) {
+  const newAppointment = {
+    id: Date.now(),
+    date: selectedDate.value,
+    time: selectedTime.value,
+    ...formData,
+    status: 'occupied',
+  }
+
+  appointments.value.push(newAppointment)
+
+  isModalOpen.value = false
+}
+function openAppointmentModal(time) {
+  selectedTime.value = time
+  isModalOpen.value = true
+}
+
+function closeAppointmentModal() {
+  isModalOpen.value = false
+}
 </script>
 
 <template>
@@ -13,24 +39,30 @@ const selectedDate = ref(new Date())
         <p>Organize seus atendimentos e visitas técnicas.</p>
       </div>
 
-      <button class="new-appointment">
-        + Novo atendimento
-      </button>
+      <button class="new-appointment">+ Novo atendimento</button>
     </header>
-
     <section class="agenda-content">
       <div class="calendar">
-        <CalendarPanel @date-selected="selectedDate = $event"/>
+        <CalendarPanel @date-selected="selectedDate = $event" />
         <p>
-           Data selecionada:
+          Data selecionada:
           {{ selectedDate.toLocaleDateString('pt-BR') }}
-         </p>
+        </p>
       </div>
 
       <div class="appointments">
-        <DailySchedule :selectedDate="selectedDate" />
+        <DailySchedule :selectedDate="selectedDate" 
+        :appointments="appointments"
+        @time-selected="openAppointmentModal" />
       </div>
     </section>
+    <AppointmentModal
+      v-if="isModalOpen"
+      :selected-date="selectedDate"
+      :selected-time="selectedTime"
+      @close="closeAppointmentModal"
+      @save="saveAppointment"
+    />
   </main>
 </template>
 

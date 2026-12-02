@@ -6,9 +6,9 @@ const props = defineProps({
     required: true,
   },
   appointments: {
-  type: Array,
-  default: () => [],
-},
+    type: Array,
+    default: () => [],
+  },
 })
 
 // Horários de funcionamento
@@ -27,18 +27,27 @@ for (let hour = startHour; hour < endHour; hour++) {
     description: '',
   })
 }
-const emit = defineEmits(['time-selected'])
+
+const emit = defineEmits(['time-selected', 'edit-appointment'])
+function editAppointment(schedule) {
+  const appointment = getAppointment(schedule)
+
+  if (appointment) {
+    emit('edit-appointment', appointment)
+  }
+}
 function selectSchedule(schedule) {
   if (schedule.status !== 'available') return
 
   emit('time-selected', schedule.time)
 }
+
 const updatedSchedules = computed(() => {
   return schedules.value.map((schedule) => {
     const appointment = props.appointments.find((item) => {
       return (
         item.time === schedule.time &&
-        item.date.toDateString() === props.selectedDate.toDateString()
+        new Date(item.date).toDateString() === new Date(props.selectedDate).toDateString()
       )
     })
 
@@ -48,21 +57,20 @@ const updatedSchedules = computed(() => {
     }
   })
 })
-
+function getAppointment(schedule) {
+  return props.appointments.find((appointment) => {
+    return (
+      appointment.time === schedule.time &&
+      appointment.date.toDateString() === props.selectedDate.toDateString()
+    )
+  })
+}
 const expandedSchedule = ref(null)
 function toggleDetails(scheduleId) {
   if (expandedSchedule.value === scheduleId) {
     expandedSchedule.value = null
   } else {
     expandedSchedule.value = scheduleId
-  }
-}
-
-function toggleSchedule(schedule) {
-  if (schedule.status === 'available') {
-    schedule.status = 'occupied'
-  } else {
-    schedule.status = 'available'
   }
 }
 </script>
@@ -96,12 +104,40 @@ function toggleSchedule(schedule) {
         </div>
 
         <div v-if="expandedSchedule === schedule.id" class="schedule-details">
-          <p>Detalhes do horário</p>
+          <template v-if="getAppointment(schedule)">
+            <h3>Dados do atendimento</h3>
 
-          <p>
-            Status:
-            {{ schedule.status === 'available' ? 'Disponível' : 'Ocupado' }}
-          </p>
+            <button class="edit-button" @click.stop="editAppointment(schedule)">
+              Editar atendimento
+            </button>
+            <p>
+              <strong>Cliente:</strong>
+              {{ getAppointment(schedule).clientName }}
+            </p>
+
+            <p>
+              <strong>Telefone:</strong>
+              {{ getAppointment(schedule).phone || 'Não informado' }}
+            </p>
+
+            <p>
+              <strong>Tipo:</strong>
+              {{ getAppointment(schedule).type }}
+            </p>
+
+            <p>
+              <strong>Observações:</strong>
+              {{ getAppointment(schedule).description || 'Nenhuma observação' }}
+            </p>
+          </template>
+
+          <template v-else>
+            <h3>Horário disponível</h3>
+            <button class="new-button" @click.stop="selectSchedule(schedule)">
+              Novo agendamento
+            </button>
+            <p>Este horário está livre para um novo atendimento.</p>
+          </template>
         </div>
       </div>
     </div>
@@ -159,7 +195,21 @@ header p {
   border-radius: 0 0 8px 8px;
   font-size: 14px;
 }
+.edit-button,
+.new-button {
+  margin-top: 12px;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
 
+.edit-button:hover,
+.new-button:hover {
+  background: #1d4ed8;
+}
 .available {
   color: #15803d;
   font-size: 14px;

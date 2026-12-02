@@ -1,34 +1,59 @@
 <script setup>
+
 import { ref } from 'vue'
 import CalendarPanel from '../components/CalendarPanel.vue'
 import DailySchedule from '../components/DailySchedule.vue'
 import AppointmentModal from '../components/AppointmentModal.vue'
+
 const selectedDate = ref(new Date())
 const selectedTime = ref(null)
 const isModalOpen = ref(false)
 const appointments = ref([])
+const editingAppointment = ref(null)
 
-function saveAppointment(formData) {
-  const newAppointment = {
-    id: Date.now(),
-    date: selectedDate.value,
-    time: selectedTime.value,
-    ...formData,
-    status: 'occupied',
-  }
-
-  appointments.value.push(newAppointment)
-
-  isModalOpen.value = false
-}
 function openAppointmentModal(time) {
+  editingAppointment.value = null
   selectedTime.value = time
+  isModalOpen.value = true
+}
+
+function openEditModal(appointment) {
+  editingAppointment.value = appointment
+  selectedDate.value = new Date(appointment.date)
+  selectedTime.value = appointment.time
   isModalOpen.value = true
 }
 
 function closeAppointmentModal() {
   isModalOpen.value = false
+  editingAppointment.value = null
 }
+
+function saveAppointment(formData) {
+  if (editingAppointment.value) {
+    appointments.value = appointments.value.map((appointment) => {
+      if (appointment.id === editingAppointment.value.id) {
+        return {
+          ...appointment,
+          ...formData,
+        }
+      }
+
+      return appointment
+    })
+  } else {
+    appointments.value.push({
+      id: Date.now(),
+      date: new Date(selectedDate.value),
+      time: selectedTime.value,
+      ...formData,
+      status: 'occupied',
+    })
+  }
+
+  closeAppointmentModal()
+}
+
 </script>
 
 <template>
@@ -53,13 +78,15 @@ function closeAppointmentModal() {
       <div class="appointments">
         <DailySchedule :selectedDate="selectedDate" 
         :appointments="appointments"
-        @time-selected="openAppointmentModal" />
+        @time-selected="openAppointmentModal"
+        @edit-appointment="openEditModal" />
       </div>
     </section>
     <AppointmentModal
       v-if="isModalOpen"
       :selected-date="selectedDate"
       :selected-time="selectedTime"
+      :editing-appointment="editingAppointment"
       @close="closeAppointmentModal"
       @save="saveAppointment"
     />

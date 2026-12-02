@@ -1,11 +1,11 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch} from 'vue'
 
 const clientName = ref('')
 const phone = ref('')
 const appointmentType = ref('')
 const description = ref('')
-defineProps({
+const props = defineProps({
   selectedDate: {
     type: Date,
     required: true,
@@ -14,7 +14,21 @@ defineProps({
     type: String,
     required: true,
   },
+  appointment: {
+    type: Object,
+    default: null,
+  },
 })
+watch(
+  () => props.appointment,
+  (appointment) => {
+    clientName.value = appointment?.clientName || ''
+    phone.value = appointment?.phone || ''
+    appointmentType.value = appointment?.type || ''
+    description.value = appointment?.description || ''
+  },
+  { immediate: true },
+)
 const emit = defineEmits(['close', 'save'])
 function saveAppointment() {
   emit('save', {

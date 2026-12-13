@@ -1,6 +1,7 @@
 <script setup>
 
 import { ref } from 'vue'
+import { useAppointmentsStore } from '../stores/appointments.js'
 import CalendarPanel from '../components/CalendarPanel.vue'
 import DailySchedule from '../components/DailySchedule.vue'
 import AppointmentModal from '../components/AppointmentModal.vue'
@@ -8,8 +9,8 @@ import AppointmentModal from '../components/AppointmentModal.vue'
 const selectedDate = ref(new Date())
 const selectedTime = ref(null)
 const isModalOpen = ref(false)
-const appointments = ref([])
 const editingAppointment = ref(null)
+const appointmentsStore = useAppointmentsStore()
 
 function openAppointmentModal(time) {
   editingAppointment.value = null
@@ -31,29 +32,20 @@ function closeAppointmentModal() {
 
 function saveAppointment(formData) {
   if (editingAppointment.value) {
-    appointments.value = appointments.value.map((appointment) => {
-      if (appointment.id === editingAppointment.value.id) {
-        return {
-          ...appointment,
-          ...formData,
-        }
-      }
-
-      return appointment
-    })
+    appointmentsStore.updateAppointment(
+      editingAppointment.value.id,
+      formData,
+    )
   } else {
-    appointments.value.push({
-      id: Date.now(),
-      date: new Date(selectedDate.value),
-      time: selectedTime.value,
-      ...formData,
-      status: 'occupied',
-    })
+    appointmentsStore.addAppointment(
+      formData,
+      selectedDate.value,
+      selectedTime.value,
+    )
   }
 
   closeAppointmentModal()
 }
-
 </script>
 
 <template>
